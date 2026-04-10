@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Darien Goleman — OpaCore Studios</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --laser: #00cfff;
+      --laser-glow: #0055ff;
+      --bg: #03050f;
+      --surface: rgba(6, 12, 30, 0.85);
+      --border: rgba(0, 100, 200, 0.18);
+      --text: #ddeeff;
+      --muted: #5577aa;
+      --accent: #00cfff;
+      --green: #00ff88;
+      --amber: #ffaa00;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ─── LAYERS ─────────────────────────────────── */
+    #stars {
+      position: fixed; inset: 0;
+      z-index: 0; pointer-events: none;
+    }
+
+    .nebula {
+      position: fixed; border-radius: 50%;
+      pointer-events: none; z-index: 0; filter: blur(90px);
+    }
+    .nebula-1 {
+      width: 700px; height: 700px;
+      top: -250px; right: -150px;
+      background: radial-gradient(circle, rgba(0,40,140,0.45) 0%, transparent 70%);
+    }
+    .nebula-2 {
+      width: 500px; height: 500px;
+      bottom: 10%; left: -180px;
+      background: radial-gradient(circle, rgba(70,10,130,0.35) 0%, transparent 70%);
+    }
+    .nebula-3 {
+      width: 350px; height: 350px;
+      top: 40%; right: 5%;
+      background: radial-gradient(circle, rgba(0,80,100,0.2) 0%, transparent 70%);
+    }
+
+    .grid-overlay {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(10,40,120,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(10,40,120,0.04) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    /* ─── LASER BEAM ─────────────────────────────── */
+    .laser-wrap {
+      position: fixed; inset: 0; z-index: 1;
+      pointer-events: none; overflow: hidden;
+    }
+
+    /* Primary beam */
+    .laser-beam {
+      position: absolute;
+      width: 2px;
+      height: 220%;
+      top: -60%;
+      left: 62%;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(180,230,255,0.6) 15%,
+        #ffffff 45%,
+        #e8f8ff 50%,
+        #ffffff 55%,
+        rgba(180,230,255,0.6) 85%,
+        transparent 100%
+      );
+      transform: rotate(22deg);
+      transform-origin: top center;
+      box-shadow:
+        0 0 2px 1px #fff,
+        0 0 8px 4px #aaddff,
+        0 0 20px 10px #66bbff,
+        0 0 60px 30px #2266dd,
+        0 0 140px 70px #1133aa,
+        0 0 300px 150px rgba(0, 60, 180, 0.25);
+      animation: laserPulse 5s ease-in-out infinite;
+    }
+
+    /* Secondary faint beam — different angle */
+    .laser-beam-2 {
+      position: absolute;
+      width: 1px;
+      height: 200%;
+      top: -50%;
+      left: 28%;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(150,210,255,0.2) 30%,
+        rgba(220,240,255,0.5) 50%,
+        rgba(150,210,255,0.2) 70%,
+        transparent 100%
+      );
+      transform: rotate(-18deg);
+      transform-origin: top center;
+      box-shadow:
+        0 0 4px 2px rgba(180,220,255,0.4),
+        0 0 20px 10px rgba(80,160,255,0.15),
+        0 0 80px 40px rgba(30,80,200,0.08);
+      animation: laserPulse2 7s ease-in-out infinite;
+      opacity: 0.6;
+    }
+
+    @keyframes laserPulse {
+      0%, 100% {
+        opacity: 0.82;
+        box-shadow:
+          0 0 2px 1px #fff,
+          0 0 8px 4px #aaddff,
+          0 0 20px 10px #66bbff,
+          0 0 60px 30px #2266dd,
+          0 0 140px 70px #1133aa,
+          0 0 300px 150px rgba(0,60,180,0.25);
+      }
+      50% {
+        opacity: 1;
+        box-shadow:
+          0 0 3px 2px #fff,
+          0 0 12px 6px #cceeff,
+          0 0 35px 18px #88ccff,
+          0 0 90px 45px #3377ee,
+          0 0 200px 100px #1a44bb,
+          0 0 400px 200px rgba(0,80,200,0.3);
+      }
+    }
+
+    @keyframes laserPulse2 {
+      0%, 100% { opacity: 0.4; }
+      60% { opacity: 0.7; }
+    }
+
+    /* ─── NAV ────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 1.5rem 3rem;
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(to bottom, rgba(3,5,15,0.8), transparent);
+    }
+
+    .nav-logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900; font-size: 1rem;
+      color: #fff; letter-spacing: 0.25em;
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--accent); }
+
+    .nav-links { list-style: none; display: flex; gap: 2.5rem; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 0.78rem; letter-spacing: 0.12em;
+      text-transform: uppercase; transition: color 0.25s;
+    }
+    .nav-links a:hover { color: var(--accent); }
+
+    /* ─── HERO ───────────────────────────────────── */
+    .hero {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 0 3rem; padding-top: 5rem;
+      max-width: 860px;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.72rem; letter-spacing: 0.4em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 1.2rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .hero-eyebrow::before {
+      content: ''; display: block;
+      width: 28px; height: 1px;
+      background: var(--accent);
+    }
+
+    .hero h1 {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(3.2rem, 9vw, 7.5rem);
+      font-weight: 900; line-height: 0.92;
+      color: #fff; letter-spacing: -0.01em;
+      text-shadow:
+        0 0 60px rgba(0,180,255,0.18),
+        0 0 120px rgba(0,100,200,0.1);
+      margin-bottom: 1.8rem;
+    }
+    .hero h1 .dim { color: rgba(255,255,255,0.25); }
+
+    .hero-desc {
+      font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+      color: var(--muted); line-height: 1.75;
+      max-width: 480px; margin-bottom: 2.8rem;
+    }
+
+    .hero-cta { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.8rem;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.7rem; letter-spacing: 0.18em;
+      text-transform: uppercase; text-decoration: none;
+      border-radius: 2px; transition: all 0.3s;
+      border: none; cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent); color: #000; font-weight: 700;
+    }
+    .btn-primary:hover {
+      background: #fff;
+      box-shadow: 0 0 24px rgba(0,200,255,0.7), 0 0 60px rgba(0,150,255,0.3);
+    }
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: rgba(0,200,255,0.4); color: var(--accent);
+    }
+
+    .scroll-hint {
+      position: absolute; bottom: 2.5rem; left: 3rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      color: var(--muted); font-size: 0.7rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+    }
+    .scroll-hint-line {
+      width: 36px; height: 1px;
+      background: linear-gradient(to right, transparent, var(--muted));
+      animation: lineBreath 2.5s ease-in-out infinite;
+    }
+    @keyframes lineBreath {
+      0%,100% { width:36px; opacity:0.5; }
+      50% { width:56px; opacity:1; }
+    }
+
+    /* ─── SECTION SHARED ─────────────────────────── */
+    .section {
+      position: relative; z-index: 10;
+      padding: 5rem 3rem;
+      max-width: 1200px; margin: 0 auto;
+    }
+
+    .section-eyebrow {
+      font-size: 0.7rem; letter-spacing: 0.4em;
+      text-transform: uppercase; color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+    .section-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+      font-weight: 700; color: #fff; margin-bottom: 3rem;
+    }
+
+    /* ─── PROJECTS ───────────────────────────────── */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 2rem;
+      transition: transform 0.35s, box-shadow 0.35s, border-color 0.35s;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+    .card::after {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0; transition: opacity 0.35s;
+    }
+    .card:hover::after { opacity: 1; }
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(0,200,255,0.35);
+      box-shadow:
+        0 10px 60px rgba(0,80,200,0.18),
+        0 0 0 1px rgba(0,200,255,0.08),
+        inset 0 0 60px rgba(0,50,150,0.06);
+    }
+
+    /* corner decoration */
+    .card::before {
+      content: '';
+      position: absolute; top: -1px; right: -1px;
+      width: 20px; height: 20px;
+      border-top: 2px solid var(--accent);
+      border-right: 2px solid var(--accent);
+      opacity: 0; transition: opacity 0.35s;
+    }
+    .card:hover::before { opacity: 0.7; }
+
+    .card-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; margin-bottom: 1.5rem;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.65rem; letter-spacing: 0.15em;
+      text-transform: uppercase; padding: 0.22rem 0.65rem;
+      border-radius: 2px;
+    }
+    .badge-live {
+      color: var(--green);
+      background: rgba(0,255,136,0.08);
+      border: 1px solid rgba(0,255,136,0.25);
+    }
+    .badge-wip {
+      color: var(--amber);
+      background: rgba(255,170,0,0.08);
+      border: 1px solid rgba(255,170,0,0.25);
+    }
+    .badge-dot {
+      width: 4px; height: 4px; border-radius: 50%;
+      background: currentColor;
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    .card-icon {
+      font-size: 1.6rem; opacity: 0.7;
+    }
+
+    .card-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.3rem; font-weight: 700;
+      color: #fff; margin-bottom: 0.65rem; letter-spacing: 0.02em;
+    }
+
+    .card-desc {
+      color: var(--muted); font-size: 0.88rem;
+      line-height: 1.75; margin-bottom: 1.5rem;
+    }
+
+    .card-tags {
+      display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem;
+    }
+    .tag {
+      font-size: 0.65rem; letter-spacing: 0.1em;
+      padding: 0.22rem 0.6rem;
+      background: rgba(0,200,255,0.07);
+      border: 1px solid rgba(0,200,255,0.18);
+      color: var(--accent); border-radius: 2px;
+    }
+
+    .card-footer {
+      display: flex; gap: 1.25rem;
+      border-top: 1px solid rgba(30,60,120,0.3);
+      padding-top: 1.25rem;
+    }
+    .card-link {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.72rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted);
+      text-decoration: none; transition: color 0.25s;
+    }
+    .card-link:hover { color: var(--accent); }
+    .card-link svg { width:13px; height:13px; }
+
+    /* ─── ABOUT ──────────────────────────────────── */
+    .about-row {
+      display: flex; gap: 4rem; align-items: center;
+      flex-wrap: wrap;
+    }
+    .about-text { flex: 1; min-width: 260px; }
+    .about-text h2 {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem; font-weight: 700;
+      color: #fff; margin-bottom: 0.9rem;
+    }
+    .about-text p {
+      color: var(--muted); font-size: 0.9rem;
+      line-height: 1.8; max-width: 520px;
+    }
+    .about-stat {
+      flex-shrink: 0;
+      display: flex; gap: 2rem; flex-wrap: wrap;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 2rem; font-weight: 900;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.68rem; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    /* ─── DIVIDER ────────────────────────────────── */
+    .divider {
+      position: relative; z-index: 10;
+      height: 1px; margin: 0 3rem;
+      background: linear-gradient(90deg, transparent, rgba(0,100,200,0.25), transparent);
+    }
+
+    /* ─── FOOTER ─────────────────────────────────── */
+    footer {
+      position: relative; z-index: 10;
+      border-top: 1px solid rgba(20,50,100,0.3);
+      padding: 2rem 3rem;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1rem;
+    }
+    .footer-copy {
+      color: var(--muted); font-size: 0.75rem; letter-spacing: 0.08em;
+    }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-link {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      color: var(--muted); text-decoration: none;
+      font-size: 0.75rem; letter-spacing: 0.1em;
+      text-transform: uppercase; transition: color 0.25s;
+    }
+    .footer-link:hover { color: var(--accent); }
+    .footer-link svg { width:14px; height:14px; }
+
+    /* ─── MOBILE ─────────────────────────────────── */
+    @media (max-width: 640px) {
+      nav { padding: 1.25rem 1.5rem; }
+      .nav-links { display: none; }
+      .hero, .section, footer, .divider { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .divider { margin: 0 1.5rem; }
+      .scroll-hint { left: 1.5rem; }
+      .laser-beam { left: 80%; }
+      .about-row { flex-direction: column; gap: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background layers -->
+  <canvas id="stars"></canvas>
+  <div class="nebula nebula-1"></div>
+  <div class="nebula nebula-2"></div>
+  <div class="nebula nebula-3"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- Laser -->
+  <div class="laser-wrap">
+    <div class="laser-beam"></div>
+    <div class="laser-beam-2"></div>
+  </div>
+
+  <!-- Nav -->
+  <nav>
+    <a class="nav-logo" href="#">OPACORE<span>.</span></a>
+    <ul class="nav-links">
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="https://github.com/Opachkibus" target="_blank">GitHub</a></li>
+    </ul>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <p class="hero-eyebrow">OpaCore Studios</p>
+    <h1>DARIEN<br/><span class="dim">GOLEMAN</span></h1>
+    <p class="hero-desc">
+      Founder of OpaCore Studios. Building games, mobile apps, and web experiences — crafting worlds from code, one system at a time.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#projects">View Projects</a>
+      <a class="btn btn-ghost" href="https://github.com/Opachkibus" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+    </div>
+    <div class="scroll-hint">
+      <span class="scroll-hint-line"></span>
+      Scroll
+    </div>
+  </section>
+
+  <!-- Projects -->
+  <div class="divider"></div>
+  <section class="section" id="projects">
+    <p class="section-eyebrow">// Projects</p>
+    <h2 class="section-title">What I've Built</h2>
+
+    <div class="projects-grid">
+
+      <!-- Life-XP -->
+      <div class="card">
+        <div class="card-header">
+          <span class="badge badge-live">
+            <span class="badge-dot"></span> Active
+          </span>
+          <span class="card-icon">⚔️</span>
+        </div>
+        <h3 class="card-title">Life-XP</h3>
+        <p class="card-desc">
+          A gamified habit tracker with full RPG mechanics. Level up real-world habits, earn XP, and build your character stats — one completed task at a time.
+        </p>
+        <div class="card-tags">
+          <span class="tag">TypeScript</span>
+          <span class="tag">React</span>
+          <span class="tag">RPG</span>
+          <span class="tag">Gamification</span>
+          <span class="tag">Web App</span>
+        </div>
+        <div class="card-footer">
+          <a class="card-link" href="https://github.com/Opachkibus/life-xp-web" target="_blank">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            Source
+          </a>
+        </div>
+      </div>
+
+      <!-- Rail Defense -->
+      <div class="card">
+        <div class="card-header">
+          <span class="badge badge-wip">
+            <span class="badge-dot"></span> In Dev
+          </span>
+          <span class="card-icon">🚀</span>
+        </div>
+        <h3 class="card-title">Rail Defense</h3>
+        <p class="card-desc">
+          A fast-paced arcade shooter in the spirit of Galaga. Waves of enemies, tight movement, and escalating chaos — built for the score-chaser mindset.
+        </p>
+        <div class="card-tags">
+          <span class="tag">Game Dev</span>
+          <span class="tag">Arcade</span>
+          <span class="tag">Shooter</span>
+          <span class="tag">In Progress</span>
+        </div>
+        <div class="card-footer">
+          <a class="card-link" href="https://github.com/Opachkibus" target="_blank">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- About -->
+  <div class="divider"></div>
+  <section class="section" id="about">
+    <div class="about-row">
+      <div class="about-text">
+        <p class="section-eyebrow">// About</p>
+        <h2>Indie dev. Game maker.<br/>Builder of things.</h2>
+        <br/>
+        <p>
+          I'm Darien Goleman — indie developer and founder of OpaCore Studios. I build the stuff I want to exist: games, apps, and tools that feel alive. Whether it's RPG systems layered over productivity or arcade shooters, the goal is always the same: make something worth playing.
+        </p>
+      </div>
+      <div class="about-stat">
+        <div class="stat">
+          <div class="stat-num">2</div>
+          <div class="stat-label">Projects</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">∞</div>
+          <div class="stat-label">Ideas</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <span class="footer-copy">© 2025 OpaCore Studios — Made with intent.</span>
+    <div class="footer-links">
+      <a class="footer-link" href="https://github.com/Opachkibus" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02 0 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    // ── Starfield ──────────────────────────────────────
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+
+    let W, H, stars;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+
+    function initStars(count = 240) {
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.4 + 0.3,
+        base: Math.random() * 0.6 + 0.2,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.6 + 0.3,
+        color: ['#ffffff', '#aad4ff', '#d4aaff', '#aaffdd'][Math.floor(Math.random() * 4)],
+      }));
+    }
+
+    function drawStars(t) {
+      ctx.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        const alpha = s.base + Math.sin(s.phase + t * s.speed * 0.001) * 0.3;
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    let raf;
+    function loop(t) {
+      drawStars(t);
+      raf = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      resize();
+      initStars();
+    });
+
+    resize();
+    initStars();
+    requestAnimationFrame(loop);
+
+    // ── Scroll parallax on laser ───────────────────────
+    const beam = document.querySelector('.laser-beam');
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      beam.style.transform = `rotate(22deg) translateY(${y * 0.08}px)`;
+    }, { passive: true });
+  </script>
+</body>
+</html>
